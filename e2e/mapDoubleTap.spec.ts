@@ -3,11 +3,14 @@ import { expect, openApp, test } from './support/fixtures'
 
 const position = { x: 95, y: 240 }
 
-async function setDoubleTapAction(page: Page, action: 'zoom' | 'create-mark', current: string) {
+async function setDoubleTapAction(page: Page, action: string, current: string) {
   await page.getByRole('button', { name: 'Настройки' }).click()
-  const select = page.getByRole('combobox', { name: 'Двойной тап по карте' })
-  await expect(select).toHaveValue(current)
-  await select.selectOption(action)
+  const actions = page.getByRole('radiogroup', { name: 'Двойной тап по карте' })
+  const nextAction = actions.getByRole('radio', { name: action })
+  await expect(actions.getByRole('radio', { name: current })).toBeChecked()
+  await expect(nextAction).toBeVisible()
+  await nextAction.check()
+  await expect(nextAction).toBeChecked()
   await page.locator('.settings .button-back').click()
   await expect(page.locator('.settings')).toBeHidden()
 }
@@ -42,7 +45,7 @@ test('двойное нажатие приближает карту или за�
   await expect(zoomLevel).toHaveText('17')
   await expect(markForm).toBeHidden()
 
-  await setDoubleTapAction(page, 'create-mark', 'zoom')
+  await setDoubleTapAction(page, 'Создание метки', 'Зум карты')
   await canvas.dblclick({ position })
   await expect(markForm).toBeVisible()
   await expect(zoomLevel).toHaveText('17')
@@ -55,7 +58,7 @@ test('двойное нажатие приближает карту или за�
 
   await page.reload()
   await expect(zoomLevel).toHaveText('15')
-  await setDoubleTapAction(page, 'zoom', 'create-mark')
+  await setDoubleTapAction(page, 'Зум карты', 'Создание метки')
   await doubleTap(page)
   await expect(zoomLevel).toHaveText('16')
   await expect(markForm).toBeHidden()
@@ -72,7 +75,7 @@ test('неизвестное действие включает зум, а соз
   await expect(zoomLevel).toHaveText('16')
   await expect(loginPrompt).toBeHidden()
 
-  await setDoubleTapAction(page, 'create-mark', 'zoom')
+  await setDoubleTapAction(page, 'Создание метки', 'Зум карты')
   await doubleTap(page)
   await expect(loginPrompt).toBeVisible()
   await expect(zoomLevel).toHaveText('16')
