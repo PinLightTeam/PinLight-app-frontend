@@ -66,7 +66,7 @@ interface MapEmits {
 
 const mapContainer = ref<HTMLElement | null>(null)
 const map = shallowRef<maplibregl.Map | null>(null)
-const { resolvedTheme } = storeToRefs(useSettingsStore())
+const { mapDoubleTapAction, resolvedTheme } = storeToRefs(useSettingsStore())
 const globeView = ref(props.zoomLevel < GLOBE_ZOOM)
 const styleBase = computed<ThemeBase>(() => globeView.value ? 'dark' : themeBase(resolvedTheme.value))
 
@@ -76,7 +76,6 @@ function prepareStyle(_previous: maplibregl.StyleSpecification | undefined, next
 }
 
 provide(MAP_STYLE_BASE, styleBase)
-let offDoubleTap: (() => void) | null = null
 let resizeObserver: ResizeObserver | null = null
 
 onMounted(() => {
@@ -87,7 +86,7 @@ onMounted(() => {
     center: props.centerCoordinates,
     zoom: props.zoomLevel,
     renderWorldCopies: false,
-    doubleClickZoom: false,
+    doubleClickZoom: mapDoubleTapAction.value === 'zoom',
     attributionControl: false,
     transformRequest: buildTransformRequest(),
     canvasContextAttributes: { antialias: true },
@@ -168,9 +167,6 @@ onMounted(() => {
   widenView()
 
   mapInstance.on('moveend', emitBounds)
-  offDoubleTap = onDoubleTap(mapInstance, (e) => {
-    emit('dblClickMarker', [e.lngLat.lng, e.lngLat.lat])
-  })
   mapInstance.on('zoomend', () => {
     emit('update:zoomLevel', mapInstance.getZoom())
   })
@@ -223,10 +219,24 @@ function fadeToStyle() {
 watch(resolvedTheme, () => applyStyle(550))
 watch(globeView, fadeToStyle)
 
+watch([map, mapDoubleTapAction], ([instance, action], _previous, onCleanup) => {
+  if (!instance)
+    return
+
+  if (action === 'zoom') {
+    instance.doubleClickZoom.enable()
+    return
+  }
+
+  instance.doubleClickZoom.disable()
+  onCleanup(onDoubleTap(instance, ({ lng, lat }) => {
+    emit('dblClickMarker', [lng, lat])
+  }))
+})
+
 onUnmounted(() => {
   if (styleTimer)
     clearTimeout(styleTimer)
-  offDoubleTap?.()
   resizeObserver?.disconnect()
   map.value?.remove()
 })

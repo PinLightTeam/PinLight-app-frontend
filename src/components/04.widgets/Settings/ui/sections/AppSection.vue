@@ -13,6 +13,7 @@ import SettingsSection from '../kit/SettingsSection.vue'
 const settings = useSettingsStore()
 const {
   theme,
+  mapDoubleTapAction,
   isAppNotificationsEnabled,
   isHapticsEnabled,
 } = storeToRefs(settings)
@@ -43,6 +44,34 @@ const showHaptics = false
       chevron="app:edit"
       @click="openMapEditor('panel')"
     />
+
+    <settings-row
+      class="double-tap-setting"
+      label="Двойной тап по карте"
+    >
+      <template #trailing>
+        <div class="double-tap-setting__control">
+          <select
+            v-model="mapDoubleTapAction"
+            class="double-tap-setting__select"
+            aria-label="Двойной тап по карте"
+          >
+            <option value="zoom">
+              Зум карты
+            </option>
+            <option value="create-mark">
+              Создание метки
+            </option>
+          </select>
+          <u-icon
+            class="double-tap-setting__chevron"
+            icon="app:chevron-down"
+            width="16"
+            aria-hidden="true"
+          />
+        </div>
+      </template>
+    </settings-row>
 
     <settings-row
       label="Уведомления приложения"
@@ -82,3 +111,35 @@ const showHaptics = false
     />
   </settings-section>
 </template>
+
+<style lang="scss" scoped>
+.settings-row.double-tap-setting {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.double-tap-setting__select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 34px 0 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+.double-tap-setting__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.double-tap-setting__chevron {
+  position: absolute;
+  right: 10px;
+  pointer-events: none;
+}
+</style>
